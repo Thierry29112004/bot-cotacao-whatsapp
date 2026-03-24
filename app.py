@@ -508,33 +508,24 @@ def enviar_texto_whatsapp(destino, texto):
 
 def extrair_mensagem_whatsapp(payload):
     try:
-        entry = payload["entry"][0]
-        changes = entry["changes"][0]
-        value = changes["value"]
+        entry = payload.get("entry", [])[0]
+        changes = entry.get("changes", [])[0]
+        value = changes.get("value", {})
+        messages = value.get("messages", [])
 
-        if "messages" not in value or "contacts" not in value:
+        if not messages:
             return None, None
 
-        mensagem = value["messages"][0]
-        contato = value["contacts"][0]
-        telefone = contato["wa_id"]
+        msg = messages[0]
+        telefone = msg.get("from")
+        texto = msg.get("text", {}).get("body")
 
-        if mensagem["type"] == "text":
-            return telefone, mensagem["text"]["body"]
+        return telefone, texto
 
-        if mensagem["type"] == "interactive":
-            interactive = mensagem.get("interactive", {})
-            if interactive.get("type") == "button_reply":
-                return telefone, interactive["button_reply"].get("title", "")
-            if interactive.get("type") == "list_reply":
-                return telefone, interactive["list_reply"].get("title", "")
-
-        return telefone, "[mensagem não textual]"
-    except (KeyError, IndexError, TypeError):
-        app.logger.exception("Não foi possível extrair mensagem do payload.")
+    except Exception as e:
+        print("Erro ao extrair mensagem:", e)
         return None, None
-
-
+    
 # =========================================================
 # ROTAS
 # =========================================================
